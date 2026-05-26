@@ -1,0 +1,69 @@
+name: Build & Deploy Dashboard
+
+on:
+  # 毎日 06:00 JST = 前日 21:00 UTC
+  schedule:
+    - cron: "0 21 * * *"
+  # main への push でも更新 (手動デプロイ + コード変更の即時反映)
+  push:
+    branches: [main]
+  # 手動実行も可能にする
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 同時実行を1本に絞り、進行中のものはキャンセルしない
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build dashboard JSON
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # ※本番運用ではこのステップを「MotionBoardから最新CSVを取得して
+      #   data/dummy_data.csv (もしくは差し替え先) に保存する」処理に置き換える
+      - name: Ensure dummy CSV exists (for demo)
+        run: |
+          if [ ! -f data/dummy_data.csv ]; then
+            echo "[INFO] dummy CSV not found, generating..."
+            python scripts/generate_dummy_data.py
+          fi
+
+      - name: Run data processing
+        run: python scripts/process_data.py
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

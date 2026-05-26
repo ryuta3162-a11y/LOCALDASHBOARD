@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.env
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
+
+# 生成物 (本番ではCIで毎回再生成するためコミット不要にしたい場合に解除)
+# public/data/dashboard_data.json
